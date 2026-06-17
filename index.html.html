@@ -1,0 +1,120 @@
+HTML
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>축구 게임 리그 전광판</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; background-color: #f4f7f6; }
+        table { border-collapse: collapse; width: 100%; margin-bottom: 25px; background-color: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: center; }
+        th { background-color: #2ecc71; color: white; }
+        .input-score { width: 40px; padding: 5px; text-align: center; }
+        button { background-color: #3498db; color: white; border: none; padding: 8px 15px; cursor: pointer; }
+        #rounds-container { display: flex; flex-direction: column-reverse; }
+        .win-mark { color: #e74c3c; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <h2>전광판</h2>
+    <table id="scoreboard">
+        <thead>
+            <tr id="header-row">
+                <th>구분</th><th>승수</th><th>승점</th><th>골득실</th>
+            </tr>
+        </thead>
+        <tbody id="scoreboard-body">
+            <tr id="board-KORII"><td><strong>KORII</strong></td><td class="wins">0</td><td class="pts">0</td><td class="gd">0</td></tr>
+            <tr id="board-hcho39"><td><strong>hcho39</strong></td><td class="wins">0</td><td class="pts">0</td><td class="gd">0</td></tr>
+        </tbody>
+    </table>
+
+    <div id="rounds-container"></div>
+
+    <script>
+        // 초기화: 전광판 1~10 열 만들기
+        const headerRow = document.getElementById('header-row');
+        for(let i=1; i<=10; i++) {
+            let th = document.createElement('th');
+            th.innerText = i;
+            headerRow.appendChild(th);
+        }
+        document.querySelectorAll('#scoreboard-body tr').forEach(tr => {
+            for(let i=1; i<=10; i++) {
+                let td = document.createElement('td');
+                td.className = 'res-' + i;
+                td.innerText = '-';
+                tr.appendChild(td);
+            }
+        });
+
+        let currentRound = 1;
+        const roundMemory = {};
+
+        function createRoundTable(r) {
+            const container = document.getElementById('rounds-container');
+            const div = document.createElement('div');
+            div.id = 'round-wrapper-' + r;
+            
+            let html = '<h3>RND ' + r + '</h3><table><tr><th>선수</th><th>승점</th><th>골득실</th><th>득점</th><th>실점</th>';
+            for(let i=1; i<=5; i++) html += '<th>경기 ' + i + '</th>';
+            html += '</tr>';
+            
+            html += '<tr id="row-KORII-' + r + '"><td>KORII</td><td class="pts">0</td><td class="gd">0</td><td class="goals">0</td><td class="conceded">0</td>';
+            for(let i=1; i<=5; i++) html += '<td><input type="number" id="k-' + r + '-' + i + '" class="input-score k-s-' + r + '" value="0"></td>';
+            html += '</tr>';
+            
+            html += '<tr id="row-hcho39-' + r + '"><td>hcho39</td><td class="pts">0</td><td class="gd">0</td><td class="goals">0</td><td class="conceded">0</td>';
+            for(let i=1; i<=5; i++) html += '<td><input type="number" id="h-' + r + '-' + i + '" class="input-score h-s-' + r + '" value="0"></td>';
+            html += '</tr></table>';
+            html += '<button onclick="calculateRound(' + r + ')">결과 계산 / 수정</button>';
+            
+            div.innerHTML = html;
+            container.appendChild(div);
+            roundMemory[r] = { winner: null, ptsK: 0, ptsH: 0, gdK: 0, gdH: 0 };
+        }
+
+        function calculateRound(r) {
+            const kInputs = document.querySelectorAll('.k-s-' + r);
+            const hInputs = document.querySelectorAll('.h-s-' + r);
+            let ptsK = 0, ptsH = 0, gK = 0, gH = 0;
+
+            for(let i=0; i<5; i++) {
+                let sK = parseInt(kInputs[i].value), sH = parseInt(hInputs[i].value);
+                gK += sK; gH += sH;
+                if(sK > sH) ptsK += 3;
+                else if(sH > sK) ptsH += 3;
+                else { ptsK += 1; ptsH += 1; }
+            }
+            let gdK = gK - gH, gdH = gH - gK;
+            let winner = (ptsK > ptsH || (ptsK === ptsH && gdK > gdH)) ? 'KORII' : (ptsH > ptsK || (ptsH === ptsK && gdH > gdK)) ? 'hcho39' : 'Draw';
+
+            const bK = document.getElementById('board-KORII'), bH = document.getElementById('board-hcho39');
+            bK.querySelector('.wins').innerText = parseInt(bK.querySelector('.wins').innerText) - (roundMemory[r].winner === 'KORII' ? 1 : 0) + (winner === 'KORII' ? 1 : 0);
+            bH.querySelector('.wins').innerText = parseInt(bH.querySelector('.wins').innerText) - (roundMemory[r].winner === 'hcho39' ? 1 : 0) + (winner === 'hcho39' ? 1 : 0);
+            bK.querySelector('.pts').innerText = parseInt(bK.querySelector('.pts').innerText) - roundMemory[r].ptsK + ptsK;
+            bH.querySelector('.pts').innerText = parseInt(bH.querySelector('.pts').innerText) - roundMemory[r].ptsH + ptsH;
+            bK.querySelector('.gd').innerText = parseInt(bK.querySelector('.gd').innerText) - roundMemory[r].gdK + gdK;
+            bH.querySelector('.gd').innerText = parseInt(bH.querySelector('.gd').innerText) - roundMemory[r].gdH + gdH;
+
+            document.querySelector('#row-KORII-' + r + ' .pts').innerText = ptsK;
+            document.querySelector('#row-KORII-' + r + ' .gd').innerText = gdK;
+            document.querySelector('#row-KORII-' + r + ' .goals').innerText = gK;
+            document.querySelector('#row-KORII-' + r + ' .conceded').innerText = gH;
+            document.querySelector('#row-hcho39-' + r + ' .pts').innerText = ptsH;
+            document.querySelector('#row-hcho39-' + r + ' .gd').innerText = gdH;
+            document.querySelector('#row-hcho39-' + r + ' .goals').innerText = gH;
+            document.querySelector('#row-hcho39-' + r + ' .conceded').innerText = gK;
+
+            bK.querySelector('.res-' + r).innerText = (winner === 'KORII' ? '승' : (winner === 'Draw' ? '무' : '-'));
+            bH.querySelector('.res-' + r).innerText = (winner === 'hcho39' ? '승' : (winner === 'Draw' ? '무' : '-'));
+            
+            roundMemory[r] = { winner, ptsK, ptsH, gdK, gdH };
+            if(r === currentRound && r < 10) { currentRound++; createRoundTable(currentRound); }
+        }
+
+        createRoundTable(currentRound);
+    </script>
+</body>
+</html>
